@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chrome Dino - No Birds Edition</title>
+    <style>
+        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f7f7f7; font-family: 'Courier New', Courier, monospace; overflow: hidden; }
+        canvas { border-bottom: 2px solid #535353; background: #fff; cursor: pointer; }
+        .ui { position: absolute; top: 20px; color: #535353; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="ui">Press <b>Space</b> or <b>Click</b> to Jump</div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 800;
+        canvas.height = 200;
+
+        let score = 0;
+        let gameSpeed = 5;
+        let isGameOver = false;
+        let frameCount = 0;
+
+        const dino = {
+            x: 50, y: 150, width: 40, height: 40, dy: 0,
+            jumpForce: 12, gravity: 0.6, grounded: true,
+            draw() {
+                ctx.fillStyle = '#535353';
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+            }
+        };
+
+        const obstacles = [];
+
+        function spawnObstacle() {
+            let height = 30 + Math.random() * 30;
+            obstacles.push({ x: canvas.width, y: canvas.height - height, width: 20, height: height });
+        }
+
+        function update() {
+            if (isGameOver) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Dino Jump Logic
+            if (!dino.grounded) {
+                dino.dy += dino.gravity;
+                dino.y += dino.dy;
+            }
+            if (dino.y + dino.height >= canvas.height) {
+                dino.y = canvas.height - dino.height;
+                dino.dy = 0;
+                dino.grounded = true;
+            }
+            dino.draw();
+
+            // Obstacle Logic
+            frameCount++;
+            if (frameCount % 100 === 0) spawnObstacle();
+
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                let o = obstacles[i];
+                o.x -= gameSpeed;
+                ctx.fillStyle = '#535353';
+                ctx.fillRect(o.x, o.y, o.width, o.height);
+
+                // Simple Box Collision
+                if (dino.x < o.x + o.width && dino.x + dino.width > o.x &&
+                    dino.y < o.y + o.height && dino.y + dino.height > o.y) {
+                    isGameOver = true;
+                }
+                if (o.x + o.width < 0) {
+                    obstacles.splice(i, 1);
+                    score++;
+                    gameSpeed += 0.1; // Speed increases as you play
+                }
+            }
+
+            ctx.fillStyle = '#535353';
+            ctx.font = '20px Arial';
+            ctx.fillText(`Score: ${score}`, 700, 30);
+
+            if (isGameOver) {
+                ctx.fillText("GAME OVER - Press Space to Restart", canvas.width/2 - 150, canvas.height/2);
+            } else {
+                requestAnimationFrame(update);
+            }
+        }
+
+        function reset() {
+            score = 0; gameSpeed = 5; isGameOver = false;
+            obstacles.length = 0; dino.y = 150; frameCount = 0;
+            update();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                if (isGameOver) reset();
+                else if (dino.grounded) { dino.dy = -dino.jumpForce; dino.grounded = false; }
+            }
+        });
+        canvas.addEventListener('mousedown', () => {
+            if (isGameOver) reset();
+            else if (dino.grounded) { dino.dy = -dino.jumpForce; dino.grounded = false; }
+        });
+
+        update();
+    </script>
+</body>
+</html>
